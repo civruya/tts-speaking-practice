@@ -153,7 +153,7 @@
     <h2><span class="step">1</span>상황을 고르고 답을 쓰기</h2>
     <label for="situation">누구에게 고향을 소개하나요?</label>
     <select id="situation">
-      <option value="friends">반 친구들에게 소개하기</option>
+      <option value="online">온라인으로 만난 한국인 친구에게 소개하기</option>
       <option value="visitor">우리 나라에 여행 온 사람에게 소개하기</option>
       <option value="guest">우리 집에 초대한 손님에게 소개하기</option>
     </select>
@@ -271,9 +271,9 @@ const MAX_CHARS = 1500;
 
 /* ---------- 과제 설정 ---------- */
 const SITUATIONS = {
-  friends: {
-    label: "반 친구들에게 소개하기",
-    register: "친구들 앞에서 발표하듯 말하므로 '-아요/어요'체가 자연스럽다.",
+  online: {
+    label: "온라인으로 만난 한국인 친구에게 소개하기",
+    register: "온라인으로 처음 만난 한국인 친구에게 말하므로 친근하면서도 정중한 해요체('-아요/어요'체)로 말한다.",
   },
   visitor: {
     label: "우리 나라에 여행 온 사람에게 소개하기",
@@ -299,6 +299,16 @@ const EXAMPLE_TEXT =
   "바다가 가까워서 해산물 요리가 유명합니다. " +
   "저녁에는 바닷가를 따라 산책하면서 노을을 보는 것을 추천해요. " +
   "기회가 있으면 꼭 한번 이즈미르에 놀러 오세요.";
+
+// 상황별 교사 예시. 여기에 없는 상황은 EXAMPLE_TEXT를 쓴다.
+const EXAMPLES = {
+  online:
+    "안녕하세요, 이렇게 온라인으로 만나서 반가워요. 제 고향은 튀르키예의 이즈미르예요. 이즈미르는 튀르키예 서쪽에 있는 바닷가 도시예요. " +
+    "날씨가 따뜻하고 사람들이 친절해서 분위기가 아주 밝아요. " +
+    "바다가 가까워서 해산물 요리가 유명해요. " +
+    "저녁에는 바닷가를 따라 산책하면서 노을을 보는 것을 추천해요. " +
+    "나중에 튀르키예에 올 기회가 있으면 꼭 이즈미르에 놀러 오세요.",
+};
 
 const situationEl = document.getElementById("situation");
 const taskBox = document.getElementById("taskBox");
@@ -339,7 +349,7 @@ function updateAnswerInfo() {
 answerEl.addEventListener("input", updateAnswerInfo);
 
 document.getElementById("exampleBtn").addEventListener("click", () => {
-  answerEl.value = EXAMPLE_TEXT;
+  answerEl.value = EXAMPLES[situationEl.value] || EXAMPLE_TEXT;
   updateAnswerInfo();
 });
 
