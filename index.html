@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TTS 말하기 연습 - 고향 소개하기</title>
+<style>
+  :root {
+    --bg: #f6f7f5;
+    --card: #ffffff;
+    --ink: #1f2a2a;
+    --muted: #5f6b6b;
+    --accent: #1f6f66;
+    --accent-soft: #e3f0ee;
+    --warn: #b4472f;
+    --warn-soft: #fbebe6;
+    --line: #dde3e1;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.6;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.15rem; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .browser-notice {
+    background: #fff4d6;
+    border: 1px solid #f0d48a;
+    color: #6b4c00;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin: 0 0 16px;
+    font-weight: 600;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .step {
+    display: inline-block;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 999px;
+    padding: 0 10px;
+    font-size: 0.85rem;
+    margin-right: 6px;
+  }
+  label { font-weight: 600; }
+  select, input[type="text"], textarea {
+    font: inherit;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    width: 100%;
+    background: #fff;
+  }
+  textarea { min-height: 180px; resize: vertical; }
+  button {
+    font: inherit;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 8px;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+  button.ghost { background: #fff; color: var(--accent); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .task {
+    background: var(--accent-soft);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-top: 12px;
+  }
+  .task ul { margin: 6px 0 0; padding-left: 20px; }
+  .sentence {
+    display: grid;
+    grid-template-columns: 40px 1fr 190px 70px;
+    gap: 10px;
+    align-items: center;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .sentence.playing { background: var(--accent-soft); border-radius: 8px; }
+  .sentence .text.hidden { color: transparent; text-shadow: 0 0 8px rgba(0,0,0,0.35); user-select: none; }
+  .sentence button { padding: 4px 0; width: 40px; }
+  .rate { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; color: var(--muted); }
+  .rate input { width: 120px; }
+  .loop { font-size: 0.85rem; color: var(--muted); }
+  .transcript {
+    min-height: 60px;
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 10px;
+    background: #fbfcfb;
+    white-space: pre-wrap;
+  }
+  .interim { color: var(--muted); }
+  .diff span { padding: 1px 3px; border-radius: 4px; margin-right: 2px; }
+  .ok { background: var(--accent-soft); }
+  .miss { background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+  .extra { background: #fff4d6; color: #8a6100; }
+  .legend { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+  .feedback { white-space: pre-wrap; }
+  .note { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+  .counter { font-size: 0.85rem; color: var(--muted); text-align: right; margin-top: 4px; }
+  .counter.over { color: var(--warn); font-weight: 600; }
+  .privacy {
+    font-size: 0.9rem;
+    color: var(--ink);
+    background: var(--accent-soft);
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-top: 0;
+  }
+  .how { margin: 0 0 10px; padding-left: 20px; }
+  .linkbtn {
+    display: inline-block;
+    border: 1px solid var(--accent);
+    background: #fff;
+    color: var(--accent);
+    border-radius: 8px;
+    padding: 8px 14px;
+    text-decoration: none;
+  }
+  summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
+  .error { color: var(--warn); font-size: 0.9rem; margin-top: 8px; }
+  .rec-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--warn); margin-right: 6px; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: 0.2; } }
+  @media (max-width: 640px) {
+    .sentence { grid-template-columns: 40px 1fr; }
+    .sentence .rate, .sentence .loop { grid-column: 2; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="browser-notice">크롬 또는 엣지에서 열어 주세요. 가장 자연스러운 한국어 목소리는 엣지(Edge)에서 들을 수 있어요.</p>
+  <h1>고향 소개하기 말하기 연습</h1>
+  <p class="sub">답을 쓰고, TTS로 들어 보고, 직접 말한 뒤 AI 피드백을 받는다.</p>
+
+  <!-- 1. 상황 선택 및 답 쓰기 -->
+  <section class="card">
+    <h2><span class="step">1</span>상황을 고르고 답을 쓰기</h2>
+    <label for="situation">누구에게 고향을 소개하나요?</label>
+    <select id="situation">
+      <option value="friends">반 친구들에게 소개하기</option>
+      <option value="visitor">우리 나라에 여행 온 사람에게 소개하기</option>
+      <option value="guest">우리 집에 초대한 손님에게 소개하기</option>
+    </select>
+    <div class="task" id="taskBox"></div>
+
+    <div style="margin-top:16px">
+      <label for="answer">나의 답</label>
+      <textarea id="answer" maxlength="1500" placeholder="여기에 고향 소개를 써 보세요. 문장 끝에는 마침표(.)를 찍어 주세요."></textarea>
+      <div class="counter"><span id="sentenceCount">0문장 (5~8문장으로 써 보세요)</span> · <span id="answerCounter">0 / 1500자</span></div>
+    </div>
+    <div class="row">
+      <button id="makeBtn">음성 만들기</button>
+      <button class="ghost" id="exampleBtn">교사 예시 불러오기</button>
+    </div>
+  </section>
+
+  <!-- 2. 듣기 -->
+  <section class="card">
+    <h2><span class="step">2</span>듣기: 문장마다 속도를 바꿔 들어 보기</h2>
+    <div class="row" style="margin-top:0">
+      <div style="flex:1; min-width:200px">
+        <label for="voice">목소리</label>
+        <select id="voice"></select>
+      </div>
+      <div style="flex:1; min-width:200px">
+        <label for="allRate">전체 속도 <span id="allRateVal">0.7</span>배</label>
+        <input type="range" id="allRate" min="0.5" max="1.5" step="0.05" value="0.7" style="width:100%">
+      </div>
+    </div>
+    <div class="task">
+      <strong>이렇게 들어 보세요</strong>
+      <ol style="margin:6px 0 0; padding-left:20px">
+        <li>처음에는 느리게(0.7배) 들으며 문장을 확인한다.</li>
+        <li>익숙해지면 조금 느리게(0.85배) 듣는다. 어려운 문장은 그 문장만 더 느리게 듣는다.</li>
+        <li>말하기 전에는 보통 속도(1.0배)로 듣는다.</li>
+      </ol>
+      <div class="row">
+        <button class="ghost speed-preset" data-rate="0.7">① 느리게 0.7배</button>
+        <button class="ghost speed-preset" data-rate="0.85">② 조금 느리게 0.85배</button>
+        <button class="ghost speed-preset" data-rate="1.0">③ 보통 1.0배</button>
+      </div>
+    </div>
+    <div class="row">
+      <button id="playAllBtn" disabled>▶ 전체 듣기</button>
+      <button class="ghost" id="stopBtn">■ 멈추기</button>
+      <label class="loop"><input type="checkbox" id="hideText"> 문장 가리고 듣기</label>
+    </div>
+    <p class="note">전체 속도나 위 버튼을 누르면 모든 문장의 속도가 함께 바뀐다. 문장 옆 슬라이더로 어려운 문장만 따로 바꿀 수 있다.</p>
+    <div id="sentenceList"></div>
+    <p class="error" id="ttsError"></p>
+  </section>
+
+  <!-- 3. 말하기 -->
+  <section class="card">
+    <h2><span class="step">3</span>말하기: 내 답을 소리 내어 말해 보기</h2>
+    <p class="note" style="margin-top:0">버튼을 누르고 쓴 답을 보지 않고 말해 본다. 말한 내용이 글자로 바뀌고, 쓴 답과 비교된다.</p>
+    <div class="row">
+      <button id="recBtn">🎙 말하기 시작</button>
+      <button class="ghost" id="clearRecBtn">지우기</button>
+    </div>
+    <div style="margin-top:12px">
+      <label>음성 인식 결과</label>
+      <div class="transcript" id="transcript"><span class="interim">아직 말한 내용이 없다.</span></div>
+      <div class="counter" id="speechCounter">0 / 1500자</div>
+    </div>
+    <div style="margin-top:12px">
+      <label>쓴 답과 비교</label>
+      <div class="transcript diff" id="diffBox"></div>
+      <p class="legend">
+        <span class="ok" style="padding:1px 4px;border-radius:4px">초록</span> 인식된 어절 ·
+        <span class="miss" style="padding:1px 4px;border-radius:4px">빨강</span> 인식되지 않은 어절(발음 확인 필요) ·
+        <span class="extra" style="padding:1px 4px;border-radius:4px">노랑</span> 답에 없는데 인식된 말
+      </p>
+    </div>
+    <p class="error" id="sttError"></p>
+  </section>
+
+  <!-- 4. AI 피드백 -->
+  <section class="card">
+    <h2><span class="step">4</span>AI 피드백 받기</h2>
+    <ol class="how">
+      <li><strong>피드백 요청문 복사하기</strong>를 누른다.</li>
+      <li>새 탭에 열린 Claude 채팅 창에 붙여 넣는다. (Ctrl+V, 휴대폰은 길게 눌러 붙여넣기)</li>
+      <li>보내기를 누르면 AI 피드백이 나온다.</li>
+    </ol>
+    <p class="privacy">붙여 넣어 보내면 쓴 답과 말한 내용이 AI 피드백을 위해 전송됩니다.</p>
+    <div class="row">
+      <button id="feedbackBtn">피드백 요청문 복사하기</button>
+      <a class="linkbtn" href="https://claude.ai/new" target="_blank" rel="noopener">Claude 열기 ↗</a>
+    </div>
+    <p class="note" id="copyStatus"></p>
+    <details id="promptDetails" style="margin-top:8px">
+      <summary>복사될 요청문 보기 (자동 복사가 안 되면 여기서 직접 복사)</summary>
+      <textarea id="promptBox" readonly style="min-height:220px; margin-top:8px"></textarea>
+    </details>
+    <p class="error" id="aiError"></p>
+  </section>
+
+  <!-- 연구자 기록 (주소 끝에 ?mode=research 를 붙였을 때만 보인다) -->
+  <section class="card" id="researchPanel" hidden>
+    <h2><span class="step">연구</span>프로그램 실행 기록</h2>
+    <p class="note" style="margin-top:0">이 칸은 연구자에게만 보인다. 적은 내용은 이 브라우저에만 저장되므로, 다 쓰면 '기록 파일로 저장'을 눌러 보관한다.</p>
+    <div class="task" id="envBox" style="margin-top:0"></div>
+    <div id="obsList"></div>
+    <div class="row">
+      <button id="saveLogBtn">기록 파일로 저장</button>
+      <button class="ghost" id="clearLogBtn">기록 지우기</button>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ---------- 길이 제한 (서버와 같은 값) ---------- */
+const MAX_CHARS = 1500;
+
+/* ---------- 과제 설정 ---------- */
+const SITUATIONS = {
+  friends: {
+    label: "반 친구들에게 소개하기",
+    register: "친구들 앞에서 발표하듯 말하므로 '-아요/어요'체가 자연스럽다.",
+  },
+  visitor: {
+    label: "우리 나라에 여행 온 사람에게 소개하기",
+    register: "처음 만난 사람에게 정보를 주므로 '-아요/어요'체나 '-ㅂ니다/습니다'체로 정중하게 말한다.",
+  },
+  guest: {
+    label: "우리 집에 초대한 손님에게 소개하기",
+    register: "손님을 대접하는 자리이므로 정중한 '-아요/어요'체를 쓰고, 권유 표현을 함께 쓴다.",
+  },
+};
+
+const TASK_CONDITIONS = [
+  "고향이 어디에 있는지 말하기",
+  "고향의 특징(날씨, 분위기, 유명한 것) 말하기",
+  "꼭 가 볼 곳이나 먹어 볼 음식 한 가지 추천하기",
+  "듣는 사람에게 권유나 초대의 말로 마무리하기",
+  "5~8문장으로 말하기",
+];
+
+const EXAMPLE_TEXT =
+  "안녕하세요. 제 고향은 튀르키예의 이즈미르입니다. 이즈미르는 튀르키예 서쪽에 있는 바닷가 도시예요. " +
+  "날씨가 따뜻하고 사람들이 친절해서 분위기가 아주 밝아요. " +
+  "바다가 가까워서 해산물 요리가 유명합니다. " +
+  "저녁에는 바닷가를 따라 산책하면서 노을을 보는 것을 추천해요. " +
+  "기회가 있으면 꼭 한번 이즈미르에 놀러 오세요.";
+
+const situationEl = document.getElementById("situation");
+const taskBox = document.getElementById("taskBox");
+const answerEl = document.getElementById("answer");
+const answerCounter = document.getElementById("answerCounter");
+
+function renderTask() {
+  const s = SITUATIONS[situationEl.value];
+  taskBox.innerHTML = "";
+  const title = document.createElement("strong");
+  title.textContent = "과제: " + s.label;
+  const ul = document.createElement("ul");
+  TASK_CONDITIONS.forEach(c => {
+    const li = document.createElement("li");
+    li.textContent = c;
+    ul.appendChild(li);
+  });
+  const reg = document.createElement("div");
+  reg.className = "note";
+  reg.textContent = "말투: " + s.register;
+  taskBox.append(title, ul, reg);
+}
+situationEl.addEventListener("change", renderTask);
+renderTask();
+
+function updateCounter(el, len) {
+  el.textContent = len + " / " + MAX_CHARS + "자";
+  el.classList.toggle("over", len > MAX_CHARS);
+}
+const sentenceCountEl = document.getElementById("sentenceCount");
+function updateAnswerInfo() {
+  updateCounter(answerCounter, answerEl.value.length);
+  const n = splitSentences(answerEl.value.trim()).length;
+  const ok = n >= 5 && n <= 8;
+  sentenceCountEl.textContent = n + "문장" + (n === 0 ? " (5~8문장으로 써 보세요)" : ok ? " ✓" : " (5~8문장으로 써 보세요)");
+  sentenceCountEl.style.color = n > 0 && !ok ? "var(--warn)" : "";
+}
+answerEl.addEventListener("input", updateAnswerInfo);
+
+document.getElementById("exampleBtn").addEventListener("click", () => {
+  answerEl.value = EXAMPLE_TEXT;
+  updateAnswerInfo();
+});
+
+/* 속도 표시: 0.7 → "0.7", 0.85 → "0.85", 1 → "1.0" */
+function fmtRate(r) {
+  return Number(r).toFixed(Math.round(r * 100) % 10 ? 2 : 1);
+}
+
+/* ---------- 문장 나누기 ---------- */
+function splitSentences(text) {
+  return text
+    .replace(/\s+/g, " ")
+    .split(/(?<=[.!?。])\s+/)
+    .map(s => s.trim())
+    .filter(Boolean);
+}
+
+/* ---------- TTS ---------- */
+const synth = window.speechSynthesis;
+const voiceSel = document.getElementById("voice");
+const ttsError = document.getElementById("ttsError");
+let koVoices = [];
+let sentences = [];
+let playToken = 0;
+
+function loadVoices() {
+  if (!synth) {
+    ttsError.textContent = "이 브라우저는 음성 합성을 지원하지 않는다. 크롬(Chrome)이나 엣지(Edge)에서 열어 보세요.";
+    return;
+  }
+  const previous = koVoices[Number(voiceSel.value)];
+  koVoices = synth.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith("ko"));
+  voiceSel.innerHTML = "";
+  if (koVoices.length === 0) {
+    const opt = document.createElement("option");
+    opt.textContent = "한국어 목소리를 찾는 중...";
+    voiceSel.appendChild(opt);
+    return;
+  }
+  koVoices.forEach((v, i) => {
+    const opt = document.createElement("option");
+    opt.value = i;
+    opt.textContent = v.name;
+    voiceSel.appendChild(opt);
+  });
+  // 사용자가 이미 고른 목소리가 있으면 유지하고, 없으면 'Natural' 음성을 기본으로 고른다.
+  let idx = previous ? koVoices.findIndex(v => v.name === previous.name) : -1;
+  if (idx < 0) idx = koVoices.findIndex(v => /natural/i.test(v.name));
+  voiceSel.value = String(idx >= 0 ? idx : 0);
+}
+if (synth) {
+  loadVoices();
+  synth.addEventListener("voiceschanged", loadVoices);
+}
+
+function speak(text, rate) {
+  return new Promise(resolve => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "ko-KR";
+    const v = koVoices[Number(voiceSel.value)];
+    if (v) u.voice = v;
+    u.rate = rate;
+    u.onend = resolve;
+    u.onerror = resolve;
+    synth.speak(u);
+  });
+}
+
+function stopAll() {
+  playToken++;
+  if (synth) synth.cancel();
+  document.querySelectorAll(".sentence").forEach(el => el.classList.remove("playing"));
+}
+
+const listEl = document.getElementById("sentenceList");
+const allRate = document.getElementById("allRate");
+const allRateVal = document.getElementById("allRateVal");
+
+function renderSentences() {
+  listEl.innerHTML = "";
+  sentences.forEach((s, i) => {
+    const row = document.createElement("div");
+    row.className = "sentence";
+    row.id = "s" + i;
+
+    const btn = document.createElement("button");
+    btn.textContent = "▶";
+    btn.title = "이 문장 듣기";
+    btn.addEventListener("click", () => playOne(i));
+
+    const text = document.createElement("div");
+    text.className = "text";
+    text.textContent = s.text;
+    if (document.getElementById("hideText").checked) text.classList.add("hidden");
+
+    const rateWrap = document.createElement("div");
+    rateWrap.className = "rate";
+    const slider = document.createElement("input");
+    slider.type = "range";
+    slider.min = "0.5"; slider.max = "1.5"; slider.step = "0.05";
+    slider.value = s.rate;
+    const val = document.createElement("span");
+    val.textContent = fmtRate(s.rate) + "배";
+    slider.addEventListener("input", () => {
+      s.rate = Number(slider.value);
+      val.textContent = fmtRate(s.rate) + "배";
+    });
+    rateWrap.append(slider, val);
+
+    const loopLabel = document.createElement("label");
+    loopLabel.className = "loop";
+    const loop = document.createElement("input");
+    loop.type = "checkbox";
+    loop.checked = s.loop;
+    loop.addEventListener("change", () => { s.loop = loop.checked; });
+    loopLabel.append(loop, " 반복");
+
+    row.append(btn, text, rateWrap, loopLabel);
+    listEl.appendChild(row);
+  });
+  document.getElementById("playAllBtn").disabled = sentences.length === 0;
+}
+
+async function playOne(i) {
+  stopAll();
+  const token = playToken;
+  const row = document.getElementById("s" + i);
+  row.classList.add("playing");
+  do {
+    await speak(sentences[i].text, sentences[i].rate);
+  } while (sentences[i].loop && token === playToken);
+  row.classList.remove("playing");
+}
+
+async function playAll() {
+  stopAll();
+  const token = playToken;
+  for (let i = 0; i < sentences.length; i++) {
+    if (token !== playToken) return;
+    const row = document.getElementById("s" + i);
+    row.classList.add("playing");
+    await speak(sentences[i].text, sentences[i].rate);
+    row.classList.remove("playing");
+  }
+}
+
+document.getElementById("makeBtn").addEventListener("click", () => {
+  const text = answerEl.value.trim();
+  if (!text) {
+    ttsError.textContent = "먼저 답을 써 주세요.";
+    return;
+  }
+  ttsError.textContent = "";
+  stopAll();
+  const rate = Number(allRate.value);
+  sentences = splitSentences(text).map(t => ({ text: t, rate, loop: false }));
+  renderSentences();
+  renderDiff();
+});
+
+allRate.addEventListener("input", () => {
+  const r = Number(allRate.value);
+  allRateVal.textContent = fmtRate(r);
+  sentences.forEach(s => { s.rate = r; });
+  renderSentences();
+});
+
+document.querySelectorAll(".speed-preset").forEach(b => {
+  b.addEventListener("click", () => {
+    allRate.value = b.dataset.rate;
+    allRate.dispatchEvent(new Event("input"));
+  });
+});
+
+document.getElementById("playAllBtn").addEventListener("click", playAll);
+document.getElementById("stopBtn").addEventListener("click", stopAll);
+document.getElementById("hideText").addEventListener("change", e => {
+  document.querySelectorAll(".sentence .text").forEach(t => t.classList.toggle("hidden", e.target.checked));
+});
+
+/* ---------- STT ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const recBtn = document.getElementById("recBtn");
+const transcriptEl = document.getElementById("transcript");
+const speechCounter = document.getElementById("speechCounter");
+const sttError = document.getElementById("sttError");
+let recognition = null;
+let recording = false;
+let finalText = "";
+
+function stopRecording() {
+  recording = false;
+  if (recognition) recognition.stop();
+}
+
+if (!SR) {
+  recBtn.disabled = true;
+  sttError.textContent = "이 브라우저는 음성 인식을 지원하지 않는다. 크롬(Chrome)이나 엣지(Edge)에서 열어 보세요.";
+} else {
+  recognition = new SR();
+  recognition.lang = "ko-KR";
+  recognition.continuous = true;
+  recognition.interimResults = true;
+
+  recognition.onresult = e => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) finalText += r[0].transcript + " ";
+      else interim += r[0].transcript;
+    }
+    if (finalText.length > MAX_CHARS) {
+      finalText = finalText.slice(0, MAX_CHARS);
+      sttError.textContent = "음성 인식 결과는 " + MAX_CHARS + "자까지만 저장된다. 말하기를 멈췄다.";
+      stopRecording();
+      interim = "";
+    }
+    showTranscript(interim);
+  };
+  recognition.onerror = e => {
+    if (e.error === "not-allowed") sttError.textContent = "마이크 사용을 허용해 주세요.";
+    else if (e.error !== "no-speech") sttError.textContent = "음성 인식 오류: " + e.error;
+  };
+  recognition.onend = () => {
+    if (recording) {
+      try { recognition.start(); } catch (_) {}
+      return;
+    }
+    recBtn.innerHTML = "🎙 말하기 시작";
+    renderDiff();
+  };
+}
+
+function showTranscript(interim) {
+  transcriptEl.innerHTML = "";
+  const f = document.createElement("span");
+  f.textContent = finalText;
+  const i = document.createElement("span");
+  i.className = "interim";
+  i.textContent = interim || "";
+  transcriptEl.append(f, i);
+  if (!finalText && !interim) transcriptEl.innerHTML = '<span class="interim">아직 말한 내용이 없다.</span>';
+  updateCounter(speechCounter, finalText.trim().length);
+}
+
+recBtn.addEventListener("click", () => {
+  if (!recognition) return;
+  sttError.textContent = "";
+  if (!recording) {
+    if (finalText.length >= MAX_CHARS) {
+      sttError.textContent = "음성 인식 결과가 " + MAX_CHARS + "자에 이르렀다. '지우기'를 누른 뒤 다시 말해 보세요.";
+      return;
+    }
+    stopAll();
+    recording = true;
+    recognition.start();
+    recBtn.innerHTML = '<span class="rec-dot"></span>말하기 끝내기';
+  } else {
+    stopRecording();
+  }
+});
+
+document.getElementById("clearRecBtn").addEventListener("click", () => {
+  finalText = "";
+  sttError.textContent = "";
+  showTranscript("");
+  renderDiff();
+});
+
+/* ---------- 쓴 답과 말한 내용 비교 (어절 단위) ---------- */
+function tokenize(text) {
+  return text
+    .replace(/[.,!?~·"'“”‘’()\[\]]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+function diffTokens(a, b) {
+  const n = a.length, m = b.length;
+  const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const out = [];
+  let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (a[i] === b[j]) { out.push({ t: a[i], k: "ok" }); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push({ t: a[i], k: "miss" }); i++; }
+    else { out.push({ t: b[j], k: "extra" }); j++; }
+  }
+  while (i < n) out.push({ t: a[i++], k: "miss" });
+  while (j < m) out.push({ t: b[j++], k: "extra" });
+  return out;
+}
+
+let lastDiff = [];
+function renderDiff() {
+  const box = document.getElementById("diffBox");
+  box.innerHTML = "";
+  const written = tokenize(answerEl.value);
+  const spoken = tokenize(finalText);
+  if (!written.length || !spoken.length) {
+    lastDiff = [];
+    box.innerHTML = '<span class="interim">답을 쓰고 말하기를 마치면 비교 결과가 나온다.</span>';
+    return;
+  }
+  lastDiff = diffTokens(written, spoken);
+  lastDiff.forEach(d => {
+    const s = document.createElement("span");
+    s.className = d.k;
+    s.textContent = d.t;
+    box.append(s, " ");
+  });
+}
+
+/* ---------- AI 피드백: 요청문을 복사해 무료 AI 채팅(Claude)에 붙여 넣는다 ---------- */
+const CHAT_URL = "https://claude.ai/new";
+
+const FEEDBACK_GUIDE = `너는 외국인 중급 한국어 학습자의 말하기를 돕는 한국어 교사이다.
+학습자는 '고향 소개하기' 과제를 했다. 먼저 답을 글로 쓰고, TTS로 들은 뒤, 글을 보지 않고 직접 말하였다.
+아래에 상황, 과제 조건, 학습자가 쓴 답, 학습자가 말한 내용의 음성 인식 결과, 쓴 답과 비교해 인식되지 않은 어절이 있다.
+
+다음 순서로 쉬운 한국어로 피드백하라. 학습자가 읽고 바로 이해할 수 있게 짧게 쓴다.
+
+1. 잘한 점: 한두 가지
+2. 과제 수행: 과제 조건 중 지킨 것과 빠진 것
+3. 문법과 어휘: 고칠 곳을 최대 3개. "원래 표현 → 고친 표현"과 짧은 이유
+4. 말투: 상황에 맞는 높임과 말투를 썼는지
+5. 발음 확인: 인식되지 않은 어절 가운데 발음 때문일 가능성이 있는 것을 최대 3개 고르고, 어떤 소리를 조심하면 좋을지 알려 준다. 음성 인식 오류일 수도 있음을 함께 말한다. 억양과 강세는 음성 인식 결과만으로 판단할 수 없으므로 평가하지 않는다.
+6. 다음 연습: 다음에 해 볼 것 한 가지
+
+학습자가 말하면서 쓴 답과 다르게 바꾼 부분이 자연스러우면 그것도 칭찬한다. 근거 없이 단정하지 말고, 지나치게 길게 쓰지 않는다.`;
+
+function buildPrompt(written, spoken, missed) {
+  const s = SITUATIONS[situationEl.value];
+  return `${FEEDBACK_GUIDE}
+
+---
+[상황] ${s.label}
+[말투 기준] ${s.register}
+[과제 조건]
+${TASK_CONDITIONS.map(c => "- " + c).join("\n")}
+
+[학습자가 쓴 답]
+${written}
+
+[학습자가 말한 내용의 음성 인식 결과]
+${spoken}
+
+[쓴 답과 비교해 인식되지 않은 어절]
+${missed.length ? missed.join(", ") : "없음"}`;
+}
+
+async function copyText(text, fallbackEl) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (_) {
+    // 클립보드 API를 못 쓰는 환경: 숨은 글상자를 선택해 복사한다.
+    try {
+      fallbackEl.focus();
+      fallbackEl.select();
+      return document.execCommand("copy");
+    } catch (_) {
+      return false;
+    }
+  }
+}
+
+document.getElementById("feedbackBtn").addEventListener("click", async () => {
+  const aiError = document.getElementById("aiError");
+  const copyStatus = document.getElementById("copyStatus");
+  const promptBox = document.getElementById("promptBox");
+  const details = document.getElementById("promptDetails");
+  aiError.textContent = "";
+  copyStatus.textContent = "";
+  const written = answerEl.value.trim();
+  const spoken = finalText.trim();
+  if (!written) { aiError.textContent = "1단계에서 답을 먼저 써 주세요."; return; }
+  if (!spoken) { aiError.textContent = "3단계에서 먼저 말해 보세요."; return; }
+  if (written.length > MAX_CHARS) { aiError.textContent = "답은 " + MAX_CHARS + "자까지 보낼 수 있다."; return; }
+  if (spoken.length > MAX_CHARS) { aiError.textContent = "음성 인식 결과는 " + MAX_CHARS + "자까지 보낼 수 있다."; return; }
+
+  renderDiff();
+  const missed = lastDiff.filter(d => d.k === "miss").map(d => d.t);
+  const prompt = buildPrompt(written, spoken, missed);
+  promptBox.value = prompt;
+
+  const copied = await copyText(prompt, promptBox);
+  if (copied) {
+    copyStatus.textContent = "복사했다. 열린 Claude 창에 붙여 넣고 보내 보세요.";
+    const win = window.open(CHAT_URL, "_blank");
+    if (win) win.opener = null;
+    else copyStatus.textContent += " (새 탭이 열리지 않으면 'Claude 열기'를 누르세요.)";
+  } else {
+    details.open = true;
+    promptBox.focus();
+    promptBox.select();
+    aiError.textContent = "자동 복사가 되지 않았다. 아래 글상자의 내용을 직접 복사(Ctrl+C)해 주세요.";
+  }
+});
+
+/* ---------- 연구자 기록 (?mode=research 일 때만) ---------- */
+(function () {
+  if (new URLSearchParams(location.search).get("mode") !== "research") return;
+  const panel = document.getElementById("researchPanel");
+  panel.hidden = false;
+
+  const STORE_KEY = "tts-research-log-v1";
+  const OBS = [
+    "문장별 속도 조절이 의도한 대로 되는지",
+    "지명이나 음식 이름 같은 고유명사와 외래어를 TTS가 정확하게 발음하는지",
+    "TTS 음성의 억양이 자연스러운지, 브라우저에 따라 목소리가 어떻게 달라지는지",
+    "음성 인식 결과와 쓴 답의 차이가 발음 확인에 도움이 되는지",
+    "AI 피드백이 중급 학습자에게 알맞고 정확한지",
+  ];
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (_) { return {}; }
+  }
+  function save(data) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+  let data = load();
+
+  function browserName() {
+    const ua = navigator.userAgent;
+    if (/Edg\//.test(ua)) return "Microsoft Edge";
+    if (/OPR\//.test(ua)) return "Opera";
+    if (/Chrome\//.test(ua)) return "Google Chrome";
+    if (/Firefox\//.test(ua)) return "Firefox";
+    if (/Safari\//.test(ua)) return "Safari";
+    return "알 수 없음";
+  }
+  function envInfo() {
+    const v = koVoices[Number(voiceSel.value)];
+    return [
+      "기록 시각: " + new Date().toLocaleString("ko-KR"),
+      "브라우저: " + browserName(),
+      "운영체제 정보: " + (navigator.userAgentData?.platform || navigator.platform || "알 수 없음"),
+      "선택한 목소리: " + (v ? v.name + (v.localService ? " (기기 내장)" : " (온라인)") : "없음"),
+      "사용 가능한 한국어 목소리 " + koVoices.length + "개: " + (koVoices.map(x => x.name).join(", ") || "없음"),
+      "음성 인식(STT) 지원: " + (SR ? "예" : "아니요"),
+      "상황: " + SITUATIONS[situationEl.value].label,
+      "문장별 속도: " + (sentences.length ? sentences.map((s, i) => (i + 1) + "번 " + fmtRate(s.rate) + "배").join(", ") : "음성 아직 안 만듦"),
+    ];
+  }
+  const envBox = document.getElementById("envBox");
+  function renderEnv() {
+    envBox.innerHTML = "<strong>실행 환경 (자동 기록)</strong>";
+    const ul = document.createElement("ul");
+    envInfo().forEach(t => { const li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
+    envBox.appendChild(ul);
+  }
+  renderEnv();
+  if (synth) synth.addEventListener("voiceschanged", renderEnv);
+  voiceSel.addEventListener("change", renderEnv);
+  situationEl.addEventListener("change", renderEnv);
+  document.getElementById("makeBtn").addEventListener("click", renderEnv);
+  listEl.addEventListener("input", renderEnv);
+  allRate.addEventListener("input", renderEnv);
+
+  const obsList = document.getElementById("obsList");
+  OBS.forEach((q, i) => {
+    const wrap = document.createElement("div");
+    wrap.style.marginTop = "12px";
+    const label = document.createElement("label");
+    label.textContent = (i + 1) + ". " + q;
+    label.htmlFor = "obs" + i;
+    const ta = document.createElement("textarea");
+    ta.id = "obs" + i;
+    ta.style.minHeight = "80px";
+    ta.placeholder = "관찰한 내용, 예시 문장, 문제가 된 단어 등을 적는다.";
+    ta.value = data["obs" + i] || "";
+    ta.addEventListener("input", () => { data["obs" + i] = ta.value; save(data); });
+    wrap.append(label, ta);
+    obsList.appendChild(wrap);
+  });
+
+  document.getElementById("saveLogBtn").addEventListener("click", () => {
+    const lines = ["[TTS 말하기 연습 프로그램 실행 기록]", "", "■ 실행 환경"];
+    envInfo().forEach(t => lines.push("- " + t));
+    lines.push("", "■ 학습자가 쓴 답", answerEl.value.trim() || "(없음)");
+    lines.push("", "■ 음성 인식 결과", finalText.trim() || "(없음)");
+    const missed = lastDiff.filter(d => d.k === "miss").map(d => d.t);
+    const extra = lastDiff.filter(d => d.k === "extra").map(d => d.t);
+    lines.push("", "■ 인식되지 않은 어절: " + (missed.join(", ") || "없음"));
+    lines.push("■ 답에 없는데 인식된 말: " + (extra.join(", ") || "없음"));
+    lines.push("", "■ 관찰 내용");
+    OBS.forEach((q, i) => {
+      lines.push("", (i + 1) + ". " + q, (data["obs" + i] || "").trim() || "(기록 없음)");
+    });
+    const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    const d = new Date();
+    const pad = n => String(n).padStart(2, "0");
+    a.download = `실행기록_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.txt`;
+    a.href = URL.createObjectURL(blob);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  document.getElementById("clearLogBtn").addEventListener("click", () => {
+    if (!confirm("적어 둔 관찰 내용을 모두 지울까요?")) return;
+    data = {};
+    save(data);
+    obsList.querySelectorAll("textarea").forEach(t => { t.value = ""; });
+  });
+})();
+</script>
+</body>
+</html>
